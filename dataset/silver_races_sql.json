@@ -1,0 +1,102 @@
+{
+	"name": "silver_races_sql",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_sql_formula1",
+			"type": "LinkedServiceReference"
+		},
+		"folder": {
+			"name": "silver"
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": [
+			{
+				"name": "raceId",
+				"type": "int",
+				"precision": 10
+			},
+			{
+				"name": "year",
+				"type": "int",
+				"precision": 10
+			},
+			{
+				"name": "round",
+				"type": "int",
+				"precision": 10
+			},
+			{
+				"name": "circuitId",
+				"type": "int",
+				"precision": 10
+			},
+			{
+				"name": "name",
+				"type": "nvarchar"
+			},
+			{
+				"name": "date",
+				"type": "date"
+			},
+			{
+				"name": "time",
+				"type": "time",
+				"scale": 0
+			},
+			{
+				"name": "url",
+				"type": "nvarchar"
+			},
+			{
+				"name": "fp1_date",
+				"type": "date"
+			},
+			{
+				"name": "fp1_time",
+				"type": "time",
+				"scale": 0
+			},
+			{
+				"name": "fp2_date",
+				"type": "date"
+			},
+			{
+				"name": "fp2_time",
+				"type": "time",
+				"scale": 0
+			},
+			{
+				"name": "fp3_date",
+				"type": "date"
+			},
+			{
+				"name": "fp3_time",
+				"type": "time",
+				"scale": 0
+			},
+			{
+				"name": "quali_date",
+				"type": "date"
+			},
+			{
+				"name": "quali_time",
+				"type": "time",
+				"scale": 0
+			},
+			{
+				"name": "sprint_date",
+				"type": "date"
+			},
+			{
+				"name": "sprint_time",
+				"type": "time",
+				"scale": 0
+			}
+		],
+		"typeProperties": {
+			"schema": "silver",
+			"table": "races"
+		}
+	}
+}
