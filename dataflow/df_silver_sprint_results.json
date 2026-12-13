@@ -24,7 +24,11 @@
 					"name": "sink1"
 				}
 			],
-			"transformations": [],
+			"transformations": [
+				{
+					"name": "derivedColumn1"
+				}
+			],
 			"scriptLines": [
 				"source(output(",
 				"          resultId as string,",
@@ -48,7 +52,23 @@
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> source1",
-				"source1 sink(allowSchemaDrift: true,",
+				"source1 derive(resultId = iif(regexMatch(trim({resultId}), '^[+-]?[0-9]+$'), toInteger(trim({resultId})), toInteger(null())),",
+				"          raceId = iif(regexMatch(trim({raceId}), '^[+-]?[0-9]+$'), toInteger(trim({raceId})), toInteger(null())),",
+				"          driverId = iif(regexMatch(trim({driverId}), '^[+-]?[0-9]+$'), toInteger(trim({driverId})), toInteger(null())),",
+				"          constructorId = iif(regexMatch(trim({constructorId}), '^[+-]?[0-9]+$'), toInteger(trim({constructorId})), toInteger(null())),",
+				"          number = iif(regexMatch(trim({number}), '^[+-]?[0-9]+$'), toInteger(trim({number})), toInteger(null())),",
+				"          grid = iif(regexMatch(trim({grid}), '^[+-]?[0-9]+$'), toInteger(trim({grid})), toInteger(null())),",
+				"          position = iif(regexMatch(trim({position}), '^[+-]?[0-9]+$'), toInteger(trim({position})), toInteger(null())),",
+				"          positionText = iif(isNull({positionText}) || trim({positionText}) == '' || upper(trim({positionText})) == 'NULL' || trim({positionText}) == '\\\\N', toString(null()), trim({positionText})),",
+				"          positionOrder = iif(regexMatch(trim({positionOrder}), '^[+-]?[0-9]+$'), toInteger(trim({positionOrder})), toInteger(null())),",
+				"          points = iif(regexMatch(trim({points}), '^[+-]?[0-9]+([.][0-9]+)?$'), toDecimal(trim({points}),12,6), toDecimal(null(),12,6)),",
+				"          laps = iif(regexMatch(trim({laps}), '^[+-]?[0-9]+$'), toInteger(trim({laps})), toInteger(null())),",
+				"          time = iif(isNull({time}) || trim({time}) == '' || upper(trim({time})) == 'NULL' || trim({time}) == '\\\\N', toString(null()), trim({time})),",
+				"          milliseconds = iif(regexMatch(trim({milliseconds}), '^[+-]?[0-9]+$'), toInteger(trim({milliseconds})), toInteger(null())),",
+				"          fastestLap = iif(regexMatch(trim({fastestLap}), '^[+-]?[0-9]+$'), toInteger(trim({fastestLap})), toInteger(null())),",
+				"          fastestLapTime = iif(isNull({fastestLapTime}) || trim({fastestLapTime}) == '' || upper(trim({fastestLapTime})) == 'NULL' || trim({fastestLapTime}) == '\\\\N', toString(null()), trim({fastestLapTime})),",
+				"          statusId = iif(regexMatch(trim({statusId}), '^[+-]?[0-9]+$'), toInteger(trim({statusId})), toInteger(null()))) ~> derivedColumn1",
+				"derivedColumn1 sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     input(",
 				"          resultId as integer,",
