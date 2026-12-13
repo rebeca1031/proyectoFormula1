@@ -24,7 +24,11 @@
 					"name": "sink1"
 				}
 			],
-			"transformations": [],
+			"transformations": [
+				{
+					"name": "derivedColumn1"
+				}
+			],
 			"scriptLines": [
 				"source(output(",
 				"          qualifyId as string,",
@@ -41,7 +45,16 @@
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> source1",
-				"source1 sink(allowSchemaDrift: true,",
+				"source1 derive(qualifyId = iif(regexMatch(trim({qualifyId}), '^[+-]?[0-9]+$'), toInteger(trim({qualifyId})), toInteger(null())),",
+				"          raceId = iif(regexMatch(trim({raceId}), '^[+-]?[0-9]+$'), toInteger(trim({raceId})), toInteger(null())),",
+				"          driverId = iif(regexMatch(trim({driverId}), '^[+-]?[0-9]+$'), toInteger(trim({driverId})), toInteger(null())),",
+				"          constructorId = iif(regexMatch(trim({constructorId}), '^[+-]?[0-9]+$'), toInteger(trim({constructorId})), toInteger(null())),",
+				"          number = iif(regexMatch(trim({number}), '^[+-]?[0-9]+$'), toInteger(trim({number})), toInteger(null())),",
+				"          position = iif(regexMatch(trim({position}), '^[+-]?[0-9]+$'), toInteger(trim({position})), toInteger(null())),",
+				"          q1 = iif(isNull({q1}) || trim({q1}) == '' || upper(trim({q1})) == 'NULL' || trim({q1}) == '\\\\N', toString(null()), trim({q1})),",
+				"          q2 = iif(isNull({q2}) || trim({q2}) == '' || upper(trim({q2})) == 'NULL' || trim({q2}) == '\\\\N', toString(null()), trim({q2})),",
+				"          q3 = iif(isNull({q3}) || trim({q3}) == '' || upper(trim({q3})) == 'NULL' || trim({q3}) == '\\\\N', toString(null()), trim({q3}))) ~> derivedColumn1",
+				"derivedColumn1 sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     input(",
 				"          qualifyId as integer,",
