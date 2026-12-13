@@ -13,6 +13,34 @@
 						"type": "DatasetReference"
 					},
 					"name": "source1"
+				},
+				{
+					"dataset": {
+						"referenceName": "bronze_races_sql",
+						"type": "DatasetReference"
+					},
+					"name": "clavesCarreras"
+				},
+				{
+					"dataset": {
+						"referenceName": "bronze_drivers_sql",
+						"type": "DatasetReference"
+					},
+					"name": "clavesPilotos"
+				},
+				{
+					"dataset": {
+						"referenceName": "bronze_constructors_sql",
+						"type": "DatasetReference"
+					},
+					"name": "clavesConstructores"
+				},
+				{
+					"dataset": {
+						"referenceName": "bronze_status_sql",
+						"type": "DatasetReference"
+					},
+					"name": "clavesEstados"
 				}
 			],
 			"sinks": [
@@ -22,9 +50,50 @@
 						"type": "DatasetReference"
 					},
 					"name": "sink1"
+				},
+				{
+					"dataset": {
+						"referenceName": "silver_quarantine_results_sql",
+						"type": "DatasetReference"
+					},
+					"name": "cuarentena"
 				}
 			],
-			"transformations": [],
+			"transformations": [
+				{
+					"name": "originales"
+				},
+				{
+					"name": "limpieza"
+				},
+				{
+					"name": "buscarCarreras"
+				},
+				{
+					"name": "buscarPilotos"
+				},
+				{
+					"name": "buscarConstructores"
+				},
+				{
+					"name": "buscarEstados"
+				},
+				{
+					"name": "motivo"
+				},
+				{
+					"name": "separar"
+				},
+				{
+					"name": "sinDuplicados"
+				},
+				{
+					"name": "columnasValidas"
+				},
+				{
+					"name": "columnasRechazo"
+				}
+			],
 			"scriptLines": [
 				"source(output(",
 				"          resultId as string,",
@@ -48,9 +117,140 @@
 				"     ),",
 				"     allowSchemaDrift: true,",
 				"     validateSchema: false,",
-				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     isolationLevel: 'READ_COMMITTED',",
 				"     format: 'table') ~> source1",
-				"source1 sink(allowSchemaDrift: true,",
+				"source(output(",
+				"          refRace as integer",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_COMMITTED',",
+				"     query: 'SELECT DISTINCT TRY_CONVERT(int, [raceId]) AS refRace FROM [bronze].[races] WHERE TRY_CONVERT(int, [raceId]) > 0',",
+				"     format: 'query') ~> clavesCarreras",
+				"source(output(",
+				"          refDriver as integer",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_COMMITTED',",
+				"     query: 'SELECT DISTINCT TRY_CONVERT(int, [driverId]) AS refDriver FROM [bronze].[drivers] WHERE TRY_CONVERT(int, [driverId]) > 0',",
+				"     format: 'query') ~> clavesPilotos",
+				"source(output(",
+				"          refTeam as integer",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_COMMITTED',",
+				"     query: 'SELECT DISTINCT TRY_CONVERT(int, [constructorId]) AS refTeam FROM [bronze].[constructors] WHERE TRY_CONVERT(int, [constructorId]) > 0',",
+				"     format: 'query') ~> clavesConstructores",
+				"source(output(",
+				"          refStatus as integer",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_COMMITTED',",
+				"     query: 'SELECT DISTINCT TRY_CONVERT(int, [statusId]) AS refStatus FROM [bronze].[status] WHERE TRY_CONVERT(int, [statusId]) > 0',",
+				"     format: 'query') ~> clavesEstados",
+				"source1 derive(raw_result_id = resultId,",
+				"          raw_race_id = raceId,",
+				"          raw_driver_id = driverId,",
+				"          raw_constructor_id = constructorId,",
+				"          raw_points = points) ~> originales",
+				"originales derive(resultId = iif(regexMatch(trim({resultId}), '^[+-]?[0-9]+$'), toInteger(trim({resultId})), toInteger(null())),",
+				"          raceId = iif(regexMatch(trim({raceId}), '^[+-]?[0-9]+$'), toInteger(trim({raceId})), toInteger(null())),",
+				"          driverId = iif(regexMatch(trim({driverId}), '^[+-]?[0-9]+$'), toInteger(trim({driverId})), toInteger(null())),",
+				"          constructorId = iif(regexMatch(trim({constructorId}), '^[+-]?[0-9]+$'), toInteger(trim({constructorId})), toInteger(null())),",
+				"          number = iif(regexMatch(trim({number}), '^[+-]?[0-9]+$'), toInteger(trim({number})), toInteger(null())),",
+				"          grid = iif(regexMatch(trim({grid}), '^[+-]?[0-9]+$'), toInteger(trim({grid})), toInteger(null())),",
+				"          position = iif(regexMatch(trim({position}), '^[+-]?[0-9]+$'), toInteger(trim({position})), toInteger(null())),",
+				"          positionText = iif(isNull({positionText}) || trim({positionText}) == '' || upper(trim({positionText})) == 'NULL' || trim({positionText}) == '\\\\N', toString(null()), trim({positionText})),",
+				"          positionOrder = iif(regexMatch(trim({positionOrder}), '^[+-]?[0-9]+$'), toInteger(trim({positionOrder})), toInteger(null())),",
+				"          points = iif(regexMatch(trim({points}), '^[+-]?[0-9]+([.][0-9]+)?$'), toDecimal(trim({points}),12,6), toDecimal(null(),12,6)),",
+				"          laps = iif(regexMatch(trim({laps}), '^[+-]?[0-9]+$'), toInteger(trim({laps})), toInteger(null())),",
+				"          time = iif(isNull({time}) || trim({time}) == '' || upper(trim({time})) == 'NULL' || trim({time}) == '\\\\N', toString(null()), trim({time})),",
+				"          milliseconds = iif(regexMatch(trim({milliseconds}), '^[+-]?[0-9]+$'), toInteger(trim({milliseconds})), toInteger(null())),",
+				"          fastestLap = iif(regexMatch(trim({fastestLap}), '^[+-]?[0-9]+$'), toInteger(trim({fastestLap})), toInteger(null())),",
+				"          rank = iif(regexMatch(trim({rank}), '^[+-]?[0-9]+$'), toInteger(trim({rank})), toInteger(null())),",
+				"          fastestLapTime = iif(isNull({fastestLapTime}) || trim({fastestLapTime}) == '' || upper(trim({fastestLapTime})) == 'NULL' || trim({fastestLapTime}) == '\\\\N', toString(null()), trim({fastestLapTime})),",
+				"          fastestLapSpeed = iif(regexMatch(trim({fastestLapSpeed}), '^[+-]?[0-9]+([.][0-9]+)?$'), toDecimal(trim({fastestLapSpeed}),12,6), toDecimal(null(),12,6)),",
+				"          statusId = iif(regexMatch(trim({statusId}), '^[+-]?[0-9]+$'), toInteger(trim({statusId})), toInteger(null()))) ~> limpieza",
+				"limpieza, clavesCarreras lookup(raceId == refRace,",
+				"     multiple: false,",
+				"     pickup: 'first',",
+				"     asc(refRace, true),",
+				"     broadcast: 'auto')~> buscarCarreras",
+				"buscarCarreras, clavesPilotos lookup(driverId == refDriver,",
+				"     multiple: false,",
+				"     pickup: 'first',",
+				"     asc(refDriver, true),",
+				"     broadcast: 'auto')~> buscarPilotos",
+				"buscarPilotos, clavesConstructores lookup(constructorId == refTeam,",
+				"     multiple: false,",
+				"     pickup: 'first',",
+				"     asc(refTeam, true),",
+				"     broadcast: 'auto')~> buscarConstructores",
+				"buscarConstructores, clavesEstados lookup(statusId == refStatus,",
+				"     multiple: false,",
+				"     pickup: 'first',",
+				"     asc(refStatus, true),",
+				"     broadcast: 'auto')~> buscarEstados",
+				"buscarEstados derive(quarantine_reason = case(isNull(resultId) || resultId <= 0, 'resultId invalido', isNull(refRace), 'raceId inexistente', isNull(refDriver), 'driverId inexistente', isNull(refTeam), 'constructorId inexistente', isNull(refStatus), 'statusId inexistente', isNull(points), 'Puntos ausentes o invalidos', points < 0, 'Puntos negativos', isNull(grid) || isNull(positionOrder) || isNull(laps), 'Faltan datos obligatorios', toString(null())),",
+				"          source_file = 'results.csv') ~> motivo",
+				"motivo split(!isNull(quarantine_reason),",
+				"     disjoint: false) ~> separar@(rechazados, validos)",
+				"separar@validos aggregate(groupBy(resultId,",
+				"          raceId,",
+				"          driverId,",
+				"          constructorId,",
+				"          number,",
+				"          grid,",
+				"          position,",
+				"          positionText,",
+				"          positionOrder,",
+				"          points,",
+				"          laps,",
+				"          time,",
+				"          milliseconds,",
+				"          fastestLap,",
+				"          rank,",
+				"          fastestLapTime,",
+				"          fastestLapSpeed,",
+				"          statusId),",
+				"     repeticiones = count()) ~> sinDuplicados",
+				"sinDuplicados select(mapColumn(",
+				"          resultId,",
+				"          raceId,",
+				"          driverId,",
+				"          constructorId,",
+				"          number,",
+				"          grid,",
+				"          position,",
+				"          positionText,",
+				"          positionOrder,",
+				"          points,",
+				"          laps,",
+				"          time,",
+				"          milliseconds,",
+				"          fastestLap,",
+				"          rank,",
+				"          fastestLapTime,",
+				"          fastestLapSpeed,",
+				"          statusId",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> columnasValidas",
+				"separar@rechazados select(mapColumn(",
+				"          raw_result_id,",
+				"          raw_race_id,",
+				"          raw_driver_id,",
+				"          raw_constructor_id,",
+				"          raw_points,",
+				"          quarantine_reason,",
+				"          source_file",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> columnasRechazo",
+				"columnasValidas sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     input(",
 				"          resultId as integer,",
@@ -79,7 +279,57 @@
 				"     format: 'table',",
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true,",
-				"     errorHandlingOption: 'stopOnFirstError') ~> sink1"
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          resultId,",
+				"          raceId,",
+				"          driverId,",
+				"          constructorId,",
+				"          number,",
+				"          grid,",
+				"          position,",
+				"          positionText,",
+				"          positionOrder,",
+				"          points,",
+				"          laps,",
+				"          time,",
+				"          milliseconds,",
+				"          fastestLap,",
+				"          rank,",
+				"          fastestLapTime,",
+				"          fastestLapSpeed,",
+				"          statusId",
+				"     )) ~> sink1",
+				"columnasRechazo sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          quarantine_id as long,",
+				"          raw_result_id as string,",
+				"          raw_race_id as string,",
+				"          raw_driver_id as string,",
+				"          raw_constructor_id as string,",
+				"          raw_points as string,",
+				"          quarantine_reason as string,",
+				"          {_source_file} as string,",
+				"          {_rejected_at} as timestamp",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          raw_result_id,",
+				"          raw_race_id,",
+				"          raw_driver_id,",
+				"          raw_constructor_id,",
+				"          raw_points,",
+				"          quarantine_reason,",
+				"          {_source_file} = source_file",
+				"     )) ~> cuarentena"
 			]
 		}
 	}
