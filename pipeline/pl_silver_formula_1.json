@@ -3,7 +3,7 @@
 	"properties": {
 		"activities": [
 			{
-				"name": "Script1",
+				"name": "creacion_silver",
 				"type": "Script",
 				"dependsOn": [],
 				"policy": {
@@ -14,17 +14,59 @@
 					"secureInput": false
 				},
 				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "ls_sql_formula1",
+					"type": "LinkedServiceReference"
+				},
 				"typeProperties": {
-					"scripts": [],
+					"scripts": [
+						{
+							"type": "NonQuery",
+							"text": "SET XACT_ABORT ON;\nBEGIN TRANSACTION;\nIF SCHEMA_ID('silver') IS NULL EXEC('CREATE SCHEMA silver');\n\nIF OBJECT_ID('silver.circuits', 'U') IS NULL\nCREATE TABLE silver.circuits (\n    [circuitId] int NOT NULL,\n    [circuitRef] nvarchar(255) NULL,\n    [name] nvarchar(255) NULL,\n    [location] nvarchar(255) NULL,\n    [country] nvarchar(255) NULL,\n    [lat] decimal(12,6) NULL,\n    [lng] decimal(12,6) NULL,\n    [alt] int NULL,\n    [url] nvarchar(512) NULL,\n    PRIMARY KEY ([circuitId])\n);\n\nIF OBJECT_ID('silver.constructors', 'U') IS NULL\nCREATE TABLE silver.constructors (\n    [constructorId] int NOT NULL,\n    [constructorRef] nvarchar(255) NULL,\n    [name] nvarchar(255) NULL,\n    [nationality] nvarchar(255) NULL,\n    [url] nvarchar(512) NULL,\n    PRIMARY KEY ([constructorId])\n);\n\nIF OBJECT_ID('silver.drivers', 'U') IS NULL\nCREATE TABLE silver.drivers (\n    [driverId] int NOT NULL,\n    [driverRef] nvarchar(255) NULL,\n    [number] int NULL,\n    [code] nvarchar(255) NULL,\n    [forename] nvarchar(255) NULL,\n    [surname] nvarchar(255) NULL,\n    [dob] date NULL,\n    [nationality] nvarchar(255) NULL,\n    [url] nvarchar(512) NULL,\n    PRIMARY KEY ([driverId])\n);\n\nIF OBJECT_ID('silver.lap_times', 'U') IS NULL\nCREATE TABLE silver.lap_times (\n    [raceId] int NOT NULL,\n    [driverId] int NOT NULL,\n    [lap] int NOT NULL,\n    [position] int NULL,\n    [time] nvarchar(255) NULL,\n    [milliseconds] int NULL,\n    PRIMARY KEY ([raceId], [driverId], [lap])\n);\n\nIF OBJECT_ID('silver.pit_stops', 'U') IS NULL\nCREATE TABLE silver.pit_stops (\n    [raceId] int NOT NULL,\n    [driverId] int NOT NULL,\n    [stop] int NOT NULL,\n    [lap] int NULL,\n    [time] time NULL,\n    [duration] nvarchar(255) NULL,\n    [milliseconds] int NULL,\n    PRIMARY KEY ([raceId], [driverId], [stop])\n);\n\nIF OBJECT_ID('silver.qualifying', 'U') IS NULL\nCREATE TABLE silver.qualifying (\n    [qualifyId] int NOT NULL,\n    [raceId] int NULL,\n    [driverId] int NULL,\n    [constructorId] int NULL,\n    [number] int NULL,\n    [position] int NULL,\n    [q1] nvarchar(255) NULL,\n    [q2] nvarchar(255) NULL,\n    [q3] nvarchar(255) NULL,\n    PRIMARY KEY ([qualifyId])\n);\n\nIF OBJECT_ID('silver.quarantine_results', 'U') IS NULL\nCREATE TABLE silver.quarantine_results (\n    [quarantine_id] bigint IDENTITY(1,1) NOT NULL,\n    [raw_result_id] varchar(50) NULL,\n    [raw_race_id] varchar(50) NULL,\n    [raw_driver_id] varchar(50) NULL,\n    [raw_constructor_id] varchar(50) NULL,\n    [raw_points] varchar(50) NULL,\n    [quarantine_reason] varchar(120) NOT NULL,\n    [_source_file] varchar(255) NOT NULL,\n    [_rejected_at] datetime2 DEFAULT SYSUTCDATETIME() NOT NULL,\n    PRIMARY KEY ([quarantine_id])\n);\n\nIF OBJECT_ID('silver.races', 'U') IS NULL\nCREATE TABLE silver.races (\n    [raceId] int NOT NULL,\n    [year] int NULL,\n    [round] int NULL,\n    [circuitId] int NULL,\n    [name] nvarchar(255) NULL,\n    [date] date NULL,\n    [time] time NULL,\n    [url] nvarchar(512) NULL,\n    [fp1_date] date NULL,\n    [fp1_time] time NULL,\n    [fp2_date] date NULL,\n    [fp2_time] time NULL,\n    [fp3_date] date NULL,\n    [fp3_time] time NULL,\n    [quali_date] date NULL,\n    [quali_time] time NULL,\n    [sprint_date] date NULL,\n    [sprint_time] time NULL,\n    PRIMARY KEY ([raceId])\n);\n\nIF OBJECT_ID('silver.results', 'U') IS NULL\nCREATE TABLE silver.results (\n    [resultId] int NOT NULL,\n    [raceId] int NULL,\n    [driverId] int NULL,\n    [constructorId] int NULL,\n    [number] int NULL,\n    [grid] int NULL,\n    [position] int NULL,\n    [positionText] nvarchar(255) NULL,\n    [positionOrder] int NULL,\n    [points] decimal(12,6) NULL,\n    [laps] int NULL,\n    [time] nvarchar(255) NULL,\n    [milliseconds] int NULL,\n    [fastestLap] int NULL,\n    [rank] int NULL,\n    [fastestLapTime] nvarchar(255) NULL,\n    [fastestLapSpeed] decimal(12,6) NULL,\n    [statusId] int NULL,\n    PRIMARY KEY ([resultId])\n);\n\nIF OBJECT_ID('silver.sprint_results', 'U') IS NULL\nCREATE TABLE silver.sprint_results (\n    [resultId] int NOT NULL,\n    [raceId] int NULL,\n    [driverId] int NULL,\n    [constructorId] int NULL,\n    [number] int NULL,\n    [grid] int NULL,\n    [position] int NULL,\n    [positionText] nvarchar(255) NULL,\n    [positionOrder] int NULL,\n    [points] decimal(12,6) NULL,\n    [laps] int NULL,\n    [time] nvarchar(255) NULL,\n    [milliseconds] int NULL,\n    [fastestLap] int NULL,\n    [fastestLapTime] nvarchar(255) NULL,\n    [statusId] int NULL,\n    PRIMARY KEY ([resultId])\n);\n\nIF OBJECT_ID('silver.status', 'U') IS NULL\nCREATE TABLE silver.status (\n    [statusId] int NOT NULL,\n    [status] nvarchar(255) NULL,\n    PRIMARY KEY ([statusId])\n);\nCOMMIT TRANSACTION;"
+						}
+					],
 					"scriptBlockExecutionTimeout": "02:00:00"
 				}
 			},
 			{
-				"name": "Script2",
+				"name": "script_truncate_silver",
 				"type": "Script",
 				"dependsOn": [
 					{
-						"activity": "Script1",
+						"activity": "creacion_silver",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "ls_sql_formula1",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"type": "NonQuery",
+							"text": "SET XACT_ABORT ON;\nBEGIN TRANSACTION;\nTRUNCATE TABLE silver.status;\nTRUNCATE TABLE silver.sprint_results;\nTRUNCATE TABLE silver.results;\nTRUNCATE TABLE silver.races;\nTRUNCATE TABLE silver.quarantine_results;\nTRUNCATE TABLE silver.qualifying;\nTRUNCATE TABLE silver.pit_stops;\nTRUNCATE TABLE silver.lap_times;\nTRUNCATE TABLE silver.drivers;\nTRUNCATE TABLE silver.constructors;\nTRUNCATE TABLE silver.circuits;\nCOMMIT TRANSACTION;"
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
+			},
+			{
+				"name": "circuits",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "script_truncate_silver",
 						"dependencyConditions": [
 							"Succeeded"
 						]
@@ -39,8 +81,294 @@
 				},
 				"userProperties": [],
 				"typeProperties": {
-					"scripts": [],
-					"scriptBlockExecutionTimeout": "02:00:00"
+					"dataflow": {
+						"referenceName": "df_silver_circuits",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "constructors",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "circuits",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_silver_constructors",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "drivers",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "constructors",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_silver_drivers",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "status",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "drivers",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_silver_status",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "races",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "status",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_silver_races",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "qualifying",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "races",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_silver_qualifying",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "sprint_results",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "qualifying",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_silver_sprint_results",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "lap_times",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "sprint_results",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_silver_lap_times",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "pit_stops",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "lap_times",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_silver_pit_stops",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "results",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "pit_stops",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_silver_results",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
 				}
 			}
 		],
