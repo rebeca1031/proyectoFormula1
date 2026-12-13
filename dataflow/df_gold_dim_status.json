@@ -24,7 +24,17 @@
 					"name": "sink1"
 				}
 			],
-			"transformations": [],
+			"transformations": [
+				{
+					"name": "categoria"
+				},
+				{
+					"name": "llegada"
+				},
+				{
+					"name": "columnas"
+				}
+			],
 			"scriptLines": [
 				"source(output(",
 				"          statusId as integer,",
@@ -34,7 +44,17 @@
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> source1",
-				"source1 sink(allowSchemaDrift: true,",
+				"source1 derive(status_category = case(status == 'Finished' || regexMatch(status,'^[+][0-9]+ Laps?$'), 'Finished', regexMatch(status,'^(Accident|Fatal accident|Collision|Collision damage|Spun off|Damage|Debris)$'), 'Accident', regexMatch(status,'^(Engine.*|Gearbox|Transmission|Clutch|Hydraulics|Electrical|Radiator|Suspension|Brakes|Differential|Overheating|Mechanical|Tyre.*|Puncture|Driveshaft|Fuel.*|Front wing|Water.*|Wheel.*|Throttle|Steering|Technical|Electronics|Broken wing|Heat shield fire|Exhaust|Oil.*|Track rod|Pneumatics|Handling|Rear wing|Fire|Launch control|Power loss|Vibrations|Drivetrain|Ignition|Chassis|Battery|Stalled|Halfshaft|Crankshaft|Alternator|Injection|Distributor|Turbo|CV joint|Spark plugs|Axle|Magneto|Supercharger|Power Unit|ERS|Brake duct|Undertray|Cooling system)$'), 'Mechanical', 'Other')) ~> categoria",
+				"categoria derive(is_finished_flag = status_category == 'Finished') ~> llegada",
+				"llegada select(mapColumn(",
+				"          status_id = statusId,",
+				"          status_description = status,",
+				"          status_category,",
+				"          is_finished_flag",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> columnas",
+				"columnas sink(allowSchemaDrift: false,",
 				"     validateSchema: false,",
 				"     input(",
 				"          status_sk as integer,",
@@ -50,7 +70,13 @@
 				"     format: 'table',",
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true,",
-				"     errorHandlingOption: 'stopOnFirstError') ~> sink1"
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          status_id,",
+				"          status_description,",
+				"          status_category,",
+				"          is_finished_flag",
+				"     )) ~> sink1"
 			]
 		}
 	}

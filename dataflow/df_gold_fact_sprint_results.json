@@ -13,6 +13,55 @@
 						"type": "DatasetReference"
 					},
 					"name": "source1"
+				},
+				{
+					"dataset": {
+						"referenceName": "silver_races_sql",
+						"type": "DatasetReference"
+					},
+					"name": "origenCalendario"
+				},
+				{
+					"dataset": {
+						"referenceName": "gold_dim_race_sql",
+						"type": "DatasetReference"
+					},
+					"name": "origenCarrera"
+				},
+				{
+					"dataset": {
+						"referenceName": "gold_dim_date_sql",
+						"type": "DatasetReference"
+					},
+					"name": "origenFecha"
+				},
+				{
+					"dataset": {
+						"referenceName": "gold_dim_driver_sql",
+						"type": "DatasetReference"
+					},
+					"name": "origenPiloto"
+				},
+				{
+					"dataset": {
+						"referenceName": "gold_dim_constructor_sql",
+						"type": "DatasetReference"
+					},
+					"name": "origenEquipo"
+				},
+				{
+					"dataset": {
+						"referenceName": "gold_dim_circuit_sql",
+						"type": "DatasetReference"
+					},
+					"name": "origenCircuito"
+				},
+				{
+					"dataset": {
+						"referenceName": "gold_dim_status_sql",
+						"type": "DatasetReference"
+					},
+					"name": "origenEstado"
 				}
 			],
 			"sinks": [
@@ -24,7 +73,59 @@
 					"name": "sink1"
 				}
 			],
-			"transformations": [],
+			"transformations": [
+				{
+					"name": "datos"
+				},
+				{
+					"name": "clavesCalendario"
+				},
+				{
+					"name": "buscarCalendario"
+				},
+				{
+					"name": "clavesCarrera"
+				},
+				{
+					"name": "buscarCarrera"
+				},
+				{
+					"name": "clavesFecha"
+				},
+				{
+					"name": "buscarFecha"
+				},
+				{
+					"name": "clavesPiloto"
+				},
+				{
+					"name": "buscarPiloto"
+				},
+				{
+					"name": "clavesEquipo"
+				},
+				{
+					"name": "buscarEquipo"
+				},
+				{
+					"name": "clavesCircuito"
+				},
+				{
+					"name": "buscarCircuito"
+				},
+				{
+					"name": "clavesEstado"
+				},
+				{
+					"name": "buscarEstado"
+				},
+				{
+					"name": "medidas"
+				},
+				{
+					"name": "columnas"
+				}
+			],
 			"scriptLines": [
 				"source(output(",
 				"          resultId as integer,",
@@ -48,7 +149,236 @@
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> source1",
-				"source1 sink(allowSchemaDrift: true,",
+				"source(output(",
+				"          raceId as integer,",
+				"          year as integer,",
+				"          round as integer,",
+				"          circuitId as integer,",
+				"          name as string,",
+				"          date as date,",
+				"          time as timestamp,",
+				"          url as string,",
+				"          fp1_date as date,",
+				"          fp1_time as timestamp,",
+				"          fp2_date as date,",
+				"          fp2_time as timestamp,",
+				"          fp3_date as date,",
+				"          fp3_time as timestamp,",
+				"          quali_date as date,",
+				"          quali_time as timestamp,",
+				"          sprint_date as date,",
+				"          sprint_time as timestamp",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> origenCalendario",
+				"source(output(",
+				"          race_sk as integer,",
+				"          race_id as integer,",
+				"          season_year as short,",
+				"          round_number as short,",
+				"          race_name as string,",
+				"          race_date as date,",
+				"          race_time_utc as timestamp",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> origenCarrera",
+				"source(output(",
+				"          date_sk as integer,",
+				"          full_date as date,",
+				"          year as short,",
+				"          decade as string,",
+				"          quarter as short,",
+				"          month as short,",
+				"          month_name as string,",
+				"          day_of_week as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> origenFecha",
+				"source(output(",
+				"          driver_sk as integer,",
+				"          driver_id as integer,",
+				"          driver_ref as string,",
+				"          permanent_number as short,",
+				"          driver_code as string,",
+				"          forename as string,",
+				"          surname as string,",
+				"          full_name as string,",
+				"          dob as date,",
+				"          nationality as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> origenPiloto",
+				"source(output(",
+				"          constructor_sk as integer,",
+				"          constructor_id as integer,",
+				"          constructor_ref as string,",
+				"          constructor_name as string,",
+				"          nationality as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> origenEquipo",
+				"source(output(",
+				"          circuit_sk as integer,",
+				"          circuit_id as integer,",
+				"          circuit_ref as string,",
+				"          circuit_name as string,",
+				"          location as string,",
+				"          country as string,",
+				"          latitude as decimal(9,6),",
+				"          longitude as decimal(9,6),",
+				"          altitude_m as integer",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> origenCircuito",
+				"source(output(",
+				"          status_sk as integer,",
+				"          status_id as integer,",
+				"          status_description as string,",
+				"          status_category as string,",
+				"          is_finished_flag as boolean",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> origenEstado",
+				"source1 select(mapColumn(",
+				"          resultId,",
+				"          raceId,",
+				"          driverId,",
+				"          constructorId,",
+				"          number,",
+				"          grid,",
+				"          position,",
+				"          positionText,",
+				"          positionOrder,",
+				"          points,",
+				"          laps,",
+				"          time,",
+				"          milliseconds,",
+				"          fastestLap,",
+				"          fastestLapTime,",
+				"          statusId",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> datos",
+				"origenCalendario select(mapColumn(",
+				"          calRace = raceId,",
+				"          calCircuit = circuitId,",
+				"          calDate = date",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> clavesCalendario",
+				"datos, clavesCalendario lookup(raceId == calRace,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> buscarCalendario",
+				"origenCarrera select(mapColumn(",
+				"          bkRace = race_id,",
+				"          race_sk",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> clavesCarrera",
+				"buscarCalendario, clavesCarrera lookup(raceId == bkRace,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> buscarCarrera",
+				"origenFecha select(mapColumn(",
+				"          bkDate = full_date,",
+				"          date_sk",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> clavesFecha",
+				"buscarCarrera, clavesFecha lookup(calDate == bkDate,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> buscarFecha",
+				"origenPiloto select(mapColumn(",
+				"          bkDriver = driver_id,",
+				"          driver_sk,",
+				"          birthDate = dob",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> clavesPiloto",
+				"buscarFecha, clavesPiloto lookup(driverId == bkDriver,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> buscarPiloto",
+				"origenEquipo select(mapColumn(",
+				"          bkTeam = constructor_id,",
+				"          constructor_sk",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> clavesEquipo",
+				"buscarPiloto, clavesEquipo lookup(constructorId == bkTeam,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> buscarEquipo",
+				"origenCircuito select(mapColumn(",
+				"          bkCircuit = circuit_id,",
+				"          circuit_sk",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> clavesCircuito",
+				"buscarEquipo, clavesCircuito lookup(calCircuit == bkCircuit,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> buscarCircuito",
+				"origenEstado select(mapColumn(",
+				"          bkStatus = status_id,",
+				"          status_sk,",
+				"          finishText = status_description,",
+				"          finished = is_finished_flag",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> clavesEstado",
+				"buscarCircuito, clavesEstado lookup(statusId == bkStatus,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> buscarEstado",
+				"buscarEstado derive(grid_position = toShort(grid),",
+				"          final_position = toShort(position),",
+				"          position_order = toShort(positionOrder),",
+				"          points = toDecimal(points,6,2),",
+				"          laps_completed = toShort(laps),",
+				"          sprint_time_ms = toLong(milliseconds),",
+				"          fastest_lap_ms = iif(regexMatch(fastestLapTime, '^[0-9]+:[0-5][0-9][.][0-9]{3}$'), toInteger(split(fastestLapTime, ':')[1]) * 60000 + toInteger(left(split(fastestLapTime, ':')[2], 2)) * 1000 + toInteger(right(fastestLapTime, 3)), toInteger(null())),",
+				"          is_sprint_win = toShort(iif(coalesce(position,0) == 1,1,0)),",
+				"          is_dnf = toShort(iif(finished || regexMatch(finishText,'^(Did not qualify|Did not prequalify|Withdrew|Disqualified|Excluded|107% Rule)$'),0,1)),",
+				"          positions_gained = iif(grid > 0 && !isNull(position),toShort(grid - position),toShort(null()))) ~> medidas",
+				"medidas select(mapColumn(",
+				"          sprint_result_id = resultId,",
+				"          race_sk,",
+				"          date_sk,",
+				"          driver_sk,",
+				"          constructor_sk,",
+				"          circuit_sk,",
+				"          status_sk,",
+				"          grid_position,",
+				"          final_position,",
+				"          position_order,",
+				"          points,",
+				"          laps_completed,",
+				"          sprint_time_ms,",
+				"          fastest_lap_ms,",
+				"          is_sprint_win,",
+				"          is_dnf,",
+				"          positions_gained",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> columnas",
+				"columnas sink(allowSchemaDrift: false,",
 				"     validateSchema: false,",
 				"     input(",
 				"          sprint_result_sk as long,",
@@ -78,7 +408,26 @@
 				"     format: 'table',",
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true,",
-				"     errorHandlingOption: 'stopOnFirstError') ~> sink1"
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          sprint_result_id,",
+				"          race_sk,",
+				"          date_sk,",
+				"          driver_sk,",
+				"          constructor_sk,",
+				"          circuit_sk,",
+				"          status_sk,",
+				"          grid_position,",
+				"          final_position,",
+				"          position_order,",
+				"          points,",
+				"          laps_completed,",
+				"          sprint_time_ms,",
+				"          fastest_lap_ms,",
+				"          is_sprint_win,",
+				"          is_dnf,",
+				"          positions_gained",
+				"     )) ~> sink1"
 			]
 		}
 	}

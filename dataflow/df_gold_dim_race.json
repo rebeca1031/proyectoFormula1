@@ -24,7 +24,14 @@
 					"name": "sink1"
 				}
 			],
-			"transformations": [],
+			"transformations": [
+				{
+					"name": "temporada"
+				},
+				{
+					"name": "columnas"
+				}
+			],
 			"scriptLines": [
 				"source(output(",
 				"          raceId as integer,",
@@ -33,24 +40,36 @@
 				"          circuitId as integer,",
 				"          name as string,",
 				"          date as date,",
-				"          time as string,",
+				"          time as timestamp,",
 				"          url as string,",
 				"          fp1_date as date,",
-				"          fp1_time as string,",
+				"          fp1_time as timestamp,",
 				"          fp2_date as date,",
-				"          fp2_time as string,",
+				"          fp2_time as timestamp,",
 				"          fp3_date as date,",
-				"          fp3_time as string,",
+				"          fp3_time as timestamp,",
 				"          quali_date as date,",
-				"          quali_time as string,",
+				"          quali_time as timestamp,",
 				"          sprint_date as date,",
-				"          sprint_time as string",
+				"          sprint_time as timestamp",
 				"     ),",
 				"     allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> source1",
-				"source1 sink(allowSchemaDrift: true,",
+				"source1 derive(season_year = toShort({year}),",
+				"          round_number = toShort({round})) ~> temporada",
+				"temporada select(mapColumn(",
+				"          race_id = raceId,",
+				"          season_year,",
+				"          round_number,",
+				"          race_name = name,",
+				"          race_date = date,",
+				"          race_time_utc = time",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> columnas",
+				"columnas sink(allowSchemaDrift: false,",
 				"     validateSchema: false,",
 				"     input(",
 				"          race_sk as integer,",
@@ -68,7 +87,15 @@
 				"     format: 'table',",
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true,",
-				"     errorHandlingOption: 'stopOnFirstError') ~> sink1"
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          race_id,",
+				"          season_year,",
+				"          round_number,",
+				"          race_name,",
+				"          race_date,",
+				"          race_time_utc",
+				"     )) ~> sink1"
 			]
 		}
 	}

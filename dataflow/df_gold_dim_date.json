@@ -24,7 +24,20 @@
 					"name": "sink1"
 				}
 			],
-			"transformations": [],
+			"transformations": [
+				{
+					"name": "fechas"
+				},
+				{
+					"name": "unicas"
+				},
+				{
+					"name": "calendario"
+				},
+				{
+					"name": "columnas"
+				}
+			],
 			"scriptLines": [
 				"source(output(",
 				"          raceId as integer,",
@@ -33,24 +46,50 @@
 				"          circuitId as integer,",
 				"          name as string,",
 				"          date as date,",
-				"          time as string,",
+				"          time as timestamp,",
 				"          url as string,",
 				"          fp1_date as date,",
-				"          fp1_time as string,",
+				"          fp1_time as timestamp,",
 				"          fp2_date as date,",
-				"          fp2_time as string,",
+				"          fp2_time as timestamp,",
 				"          fp3_date as date,",
-				"          fp3_time as string,",
+				"          fp3_time as timestamp,",
 				"          quali_date as date,",
-				"          quali_time as string,",
+				"          quali_time as timestamp,",
 				"          sprint_date as date,",
-				"          sprint_time as string",
+				"          sprint_time as timestamp",
 				"     ),",
 				"     allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> source1",
-				"source1 sink(allowSchemaDrift: true,",
+				"source1 select(mapColumn(",
+				"          full_date = date",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> fechas",
+				"fechas aggregate(groupBy(full_date),",
+				"     repeticiones = count()) ~> unicas",
+				"unicas derive(date_sk = toInteger(toString(full_date,'yyyyMMdd')),",
+				"          year = toShort(year(full_date)),",
+				"          decade = concat(toString(toInteger(floor(year(full_date) / 10.0)) * 10), 's'),",
+				"          quarter = toShort(ceil(month(full_date) / 3.0)),",
+				"          month = toShort(month(full_date)),",
+				"          month_name = at(['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'],month(full_date)),",
+				"          day_of_week = at(['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'],dayOfWeek(full_date))) ~> calendario",
+				"calendario select(mapColumn(",
+				"          date_sk,",
+				"          full_date,",
+				"          year,",
+				"          decade,",
+				"          quarter,",
+				"          month,",
+				"          month_name,",
+				"          day_of_week",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> columnas",
+				"columnas sink(allowSchemaDrift: false,",
 				"     validateSchema: false,",
 				"     input(",
 				"          date_sk as integer,",
@@ -69,7 +108,17 @@
 				"     format: 'table',",
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true,",
-				"     errorHandlingOption: 'stopOnFirstError') ~> sink1"
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          date_sk,",
+				"          full_date,",
+				"          year,",
+				"          decade,",
+				"          quarter,",
+				"          month,",
+				"          month_name,",
+				"          day_of_week",
+				"     )) ~> sink1"
 			]
 		}
 	}
