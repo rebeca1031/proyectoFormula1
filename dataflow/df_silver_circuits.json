@@ -24,7 +24,11 @@
 					"name": "sink1"
 				}
 			],
-			"transformations": [],
+			"transformations": [
+				{
+					"name": "derivedColumn1"
+				}
+			],
 			"scriptLines": [
 				"source(output(",
 				"          circuitId as string,",
@@ -41,7 +45,16 @@
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> source1",
-				"source1 sink(allowSchemaDrift: true,",
+				"source1 derive(circuitId = iif(regexMatch(trim({circuitId}), '^[+-]?[0-9]+$'), toInteger(trim({circuitId})), toInteger(null())),",
+				"          circuitRef = iif(isNull({circuitRef}) || trim({circuitRef}) == '' || upper(trim({circuitRef})) == 'NULL' || trim({circuitRef}) == '\\\\N', toString(null()), trim({circuitRef})),",
+				"          name = iif(isNull({name}) || trim({name}) == '' || upper(trim({name})) == 'NULL' || trim({name}) == '\\\\N', toString(null()), trim({name})),",
+				"          location = iif(isNull({location}) || trim({location}) == '' || upper(trim({location})) == 'NULL' || trim({location}) == '\\\\N', toString(null()), trim({location})),",
+				"          country = case(upper(trim({country})) == 'USA', 'United States', upper(trim({country})) == 'UK', 'United Kingdom', upper(trim({country})) == 'UAE', 'United Arab Emirates', upper(trim({country})) == 'KOREA', 'South Korea', initCap(lower(trim({country})))),",
+				"          lat = iif(regexMatch(trim({lat}), '^[+-]?[0-9]+([.][0-9]+)?$'), toDecimal(trim({lat}),12,6), toDecimal(null(),12,6)),",
+				"          lng = iif(regexMatch(trim({lng}), '^[+-]?[0-9]+([.][0-9]+)?$'), toDecimal(trim({lng}),12,6), toDecimal(null(),12,6)),",
+				"          alt = iif(regexMatch(trim({alt}), '^[+-]?[0-9]+$'), toInteger(trim({alt})), toInteger(null())),",
+				"          url = iif(isNull({url}) || trim({url}) == '' || upper(trim({url})) == 'NULL' || trim({url}) == '\\\\N', toString(null()), trim({url}))) ~> derivedColumn1",
+				"derivedColumn1 sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     input(",
 				"          circuitId as integer,",
@@ -61,7 +74,18 @@
 				"     format: 'table',",
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true,",
-				"     errorHandlingOption: 'stopOnFirstError') ~> sink1"
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          circuitId,",
+				"          circuitRef,",
+				"          name,",
+				"          location,",
+				"          country,",
+				"          lat,",
+				"          lng,",
+				"          alt,",
+				"          url",
+				"     )) ~> sink1"
 			]
 		}
 	}
