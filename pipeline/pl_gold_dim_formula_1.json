@@ -1,6 +1,253 @@
 {
-	"name": "pl_gold_formula_1",
+	"name": "pl_gold_dim_formula_1",
 	"properties": {
+		"activities": [
+			{
+				"name": "crear_dimensiones",
+				"type": "Script",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "ls_sql_formula1",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"type": "NonQuery",
+							"text": "SET XACT_ABORT ON;\nBEGIN TRANSACTION;\nIF SCHEMA_ID(N'gold') IS NULL EXEC(N'CREATE SCHEMA gold');\n\nIF OBJECT_ID(N'gold.dim_date', N'U') IS NULL\nBEGIN\n    CREATE TABLE gold.dim_date (\n        date_sk INT NOT NULL PRIMARY KEY,\n        full_date DATE NOT NULL UNIQUE,\n        [year] SMALLINT NOT NULL,\n        decade VARCHAR(10) NOT NULL,\n        [quarter] TINYINT NOT NULL CHECK ([quarter] BETWEEN 1 AND 4),\n        [month] TINYINT NOT NULL CHECK ([month] BETWEEN 1 AND 12),\n        month_name VARCHAR(15) NOT NULL,\n        day_of_week VARCHAR(15) NOT NULL\n    );\nEND;\n\nIF OBJECT_ID(N'gold.dim_race', N'U') IS NULL\nBEGIN\n    CREATE TABLE gold.dim_race (\n        race_sk INT IDENTITY(1,1) NOT NULL PRIMARY KEY,\n        race_id INT NOT NULL UNIQUE,\n        season_year SMALLINT NOT NULL,\n        round_number TINYINT NOT NULL,\n        race_name VARCHAR(120) NOT NULL,\n        race_date DATE NOT NULL,\n        race_time_utc TIME(0) NULL\n    );\nEND;\n\nIF OBJECT_ID(N'gold.dim_driver', N'U') IS NULL\nBEGIN\n    CREATE TABLE gold.dim_driver (\n        driver_sk INT IDENTITY(1,1) NOT NULL PRIMARY KEY,\n        driver_id INT NOT NULL UNIQUE,\n        driver_ref VARCHAR(60) NOT NULL,\n        permanent_number SMALLINT NULL,\n        driver_code CHAR(3) NULL,\n        forename VARCHAR(60) NOT NULL,\n        surname VARCHAR(60) NOT NULL,\n        full_name VARCHAR(125) NOT NULL,\n        dob DATE NULL,\n        nationality VARCHAR(60) NOT NULL DEFAULT 'Unknown'\n    );\nEND;\n\nIF OBJECT_ID(N'gold.dim_constructor', N'U') IS NULL\nBEGIN\n    CREATE TABLE gold.dim_constructor (\n        constructor_sk INT IDENTITY(1,1) NOT NULL PRIMARY KEY,\n        constructor_id INT NOT NULL UNIQUE,\n        constructor_ref VARCHAR(60) NOT NULL,\n        constructor_name VARCHAR(100) NOT NULL,\n        nationality VARCHAR(60) NOT NULL DEFAULT 'Unknown'\n    );\nEND;\n\nIF OBJECT_ID(N'gold.dim_circuit', N'U') IS NULL\nBEGIN\n    CREATE TABLE gold.dim_circuit (\n        circuit_sk INT IDENTITY(1,1) NOT NULL PRIMARY KEY,\n        circuit_id INT NOT NULL UNIQUE,\n        circuit_ref VARCHAR(60) NOT NULL,\n        circuit_name VARCHAR(120) NOT NULL,\n        [location] VARCHAR(80) NOT NULL,\n        country VARCHAR(60) NOT NULL,\n        latitude DECIMAL(9,6) NULL,\n        longitude DECIMAL(9,6) NULL,\n        altitude_m INT NULL\n    );\nEND;\n\nIF OBJECT_ID(N'gold.dim_status', N'U') IS NULL\nBEGIN\n    CREATE TABLE gold.dim_status (\n        status_sk INT IDENTITY(1,1) NOT NULL PRIMARY KEY,\n        status_id INT NOT NULL UNIQUE,\n        status_description VARCHAR(80) NOT NULL,\n        status_category VARCHAR(30) NOT NULL,\n        is_finished_flag BIT NOT NULL\n    );\nEND;\nCOMMIT TRANSACTION;"
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
+			},
+			{
+				"name": "vaciar_dimensiones",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "crear_dimensiones",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "ls_sql_formula1",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"type": "NonQuery",
+							"text": "SET XACT_ABORT ON;\nBEGIN TRANSACTION;\nIF OBJECT_ID(N'gold.fact_race_results', N'U') IS NOT NULL\n    EXEC(N'IF EXISTS (SELECT 1 FROM gold.fact_race_results) THROW 50001, ''Hay hechos cargados. Vacie los hechos antes de recargar dimensiones.'', 1;');\nIF OBJECT_ID(N'gold.fact_sprint_results', N'U') IS NOT NULL\n    EXEC(N'IF EXISTS (SELECT 1 FROM gold.fact_sprint_results) THROW 50001, ''Hay hechos cargados. Vacie los hechos antes de recargar dimensiones.'', 1;');\nIF OBJECT_ID(N'gold.fact_qualifying', N'U') IS NOT NULL\n    EXEC(N'IF EXISTS (SELECT 1 FROM gold.fact_qualifying) THROW 50001, ''Hay hechos cargados. Vacie los hechos antes de recargar dimensiones.'', 1;');\nIF OBJECT_ID(N'gold.fact_pit_stops', N'U') IS NOT NULL\n    EXEC(N'IF EXISTS (SELECT 1 FROM gold.fact_pit_stops) THROW 50001, ''Hay hechos cargados. Vacie los hechos antes de recargar dimensiones.'', 1;');\nIF OBJECT_ID(N'gold.fact_lap_times', N'U') IS NOT NULL\n    EXEC(N'IF EXISTS (SELECT 1 FROM gold.fact_lap_times) THROW 50001, ''Hay hechos cargados. Vacie los hechos antes de recargar dimensiones.'', 1;');\n\nDELETE FROM gold.dim_date;\nDELETE FROM gold.dim_race;\nDELETE FROM gold.dim_driver;\nDELETE FROM gold.dim_constructor;\nDELETE FROM gold.dim_circuit;\nDELETE FROM gold.dim_status;\nCOMMIT TRANSACTION;"
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
+			},
+			{
+				"name": "date",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "vaciar_dimensiones",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_gold_dim_date",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "race",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "date",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_gold_dim_race",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "driver",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "race",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_gold_dim_driver",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "constructor",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "driver",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_gold_dim_constructor",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "circuit",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "constructor",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_gold_dim_circuit",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "status",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "circuit",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_gold_dim_status",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			}
+		],
 		"annotations": []
 	}
 }

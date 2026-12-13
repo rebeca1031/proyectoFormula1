@@ -1,0 +1,222 @@
+{
+	"name": "pl_gold_fact_formula_1",
+	"properties": {
+		"activities": [
+			{
+				"name": "crear_hechos",
+				"type": "Script",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "ls_sql_formula1",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"type": "NonQuery",
+							"text": "SET XACT_ABORT ON;\nBEGIN TRANSACTION;\nIF SCHEMA_ID(N'gold') IS NULL EXEC(N'CREATE SCHEMA gold');\n\nIF OBJECT_ID(N'gold.fact_race_results', N'U') IS NULL\nBEGIN\n    CREATE TABLE gold.fact_race_results (\n        result_sk BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,\n        result_id INT NOT NULL UNIQUE,\n        race_sk INT NOT NULL,\n        date_sk INT NOT NULL,\n        driver_sk INT NOT NULL,\n        constructor_sk INT NOT NULL,\n        circuit_sk INT NOT NULL,\n        status_sk INT NOT NULL,\n        grid_position SMALLINT NOT NULL,\n        final_position SMALLINT NULL,\n        position_order SMALLINT NOT NULL,\n        points DECIMAL(6,2) NOT NULL CHECK (points >= 0),\n        laps_completed SMALLINT NOT NULL DEFAULT 0,\n        race_time_ms BIGINT NULL,\n        fastest_lap_ms INT NULL,\n        fastest_lap_speed_kph DECIMAL(6,3) NULL,\n        is_win TINYINT NOT NULL CHECK (is_win IN (0, 1)),\n        is_podium TINYINT NOT NULL CHECK (is_podium IN (0, 1)),\n        is_dnf TINYINT NOT NULL CHECK (is_dnf IN (0, 1)),\n        positions_gained SMALLINT NULL,\n        driver_age_at_race DECIMAL(4,1) NULL,\n        _loaded_at DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME(),\n        CONSTRAINT fk_fact_results_race FOREIGN KEY (race_sk) REFERENCES gold.dim_race(race_sk),\n        CONSTRAINT fk_fact_results_date FOREIGN KEY (date_sk) REFERENCES gold.dim_date(date_sk),\n        CONSTRAINT fk_fact_results_driver FOREIGN KEY (driver_sk) REFERENCES gold.dim_driver(driver_sk),\n        CONSTRAINT fk_fact_results_constructor FOREIGN KEY (constructor_sk) REFERENCES gold.dim_constructor(constructor_sk),\n        CONSTRAINT fk_fact_results_circuit FOREIGN KEY (circuit_sk) REFERENCES gold.dim_circuit(circuit_sk),\n        CONSTRAINT fk_fact_results_status FOREIGN KEY (status_sk) REFERENCES gold.dim_status(status_sk)\n    );\nEND;\n\nIF OBJECT_ID(N'gold.fact_sprint_results', N'U') IS NULL\nBEGIN\n    CREATE TABLE gold.fact_sprint_results (\n        sprint_result_sk BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,\n        sprint_result_id INT NOT NULL UNIQUE,\n        race_sk INT NOT NULL,\n        date_sk INT NOT NULL,\n        driver_sk INT NOT NULL,\n        constructor_sk INT NOT NULL,\n        circuit_sk INT NOT NULL,\n        status_sk INT NOT NULL,\n        grid_position SMALLINT NOT NULL,\n        final_position SMALLINT NULL,\n        position_order SMALLINT NOT NULL,\n        points DECIMAL(6,2) NOT NULL CHECK (points >= 0),\n        laps_completed SMALLINT NOT NULL DEFAULT 0,\n        sprint_time_ms BIGINT NULL,\n        fastest_lap_ms INT NULL,\n        is_sprint_win TINYINT NOT NULL CHECK (is_sprint_win IN (0, 1)),\n        is_dnf TINYINT NOT NULL CHECK (is_dnf IN (0, 1)),\n        positions_gained SMALLINT NULL,\n        _loaded_at DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME(),\n        CONSTRAINT fk_fact_sprint_race FOREIGN KEY (race_sk) REFERENCES gold.dim_race(race_sk),\n        CONSTRAINT fk_fact_sprint_date FOREIGN KEY (date_sk) REFERENCES gold.dim_date(date_sk),\n        CONSTRAINT fk_fact_sprint_driver FOREIGN KEY (driver_sk) REFERENCES gold.dim_driver(driver_sk),\n        CONSTRAINT fk_fact_sprint_constructor FOREIGN KEY (constructor_sk) REFERENCES gold.dim_constructor(constructor_sk),\n        CONSTRAINT fk_fact_sprint_circuit FOREIGN KEY (circuit_sk) REFERENCES gold.dim_circuit(circuit_sk),\n        CONSTRAINT fk_fact_sprint_status FOREIGN KEY (status_sk) REFERENCES gold.dim_status(status_sk)\n    );\nEND;\n\nIF OBJECT_ID(N'gold.fact_qualifying', N'U') IS NULL\nBEGIN\n    CREATE TABLE gold.fact_qualifying (\n        qualifying_sk BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,\n        qualify_id INT NOT NULL UNIQUE,\n        race_sk INT NOT NULL,\n        date_sk INT NOT NULL,\n        driver_sk INT NOT NULL,\n        constructor_sk INT NOT NULL,\n        circuit_sk INT NOT NULL,\n        car_number SMALLINT NULL,\n        qualifying_position SMALLINT NOT NULL CHECK (qualifying_position >= 1),\n        q1_ms INT NULL CHECK (q1_ms > 0),\n        q2_ms INT NULL CHECK (q2_ms > 0),\n        q3_ms INT NULL CHECK (q3_ms > 0),\n        best_qualifying_ms INT NULL CHECK (best_qualifying_ms > 0),\n        reached_q2 TINYINT NOT NULL CHECK (reached_q2 IN (0, 1)),\n        reached_q3 TINYINT NOT NULL CHECK (reached_q3 IN (0, 1)),\n        is_pole_position TINYINT NOT NULL CHECK (is_pole_position IN (0, 1)),\n        _loaded_at DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME(),\n        CONSTRAINT fk_fact_quali_race FOREIGN KEY (race_sk) REFERENCES gold.dim_race(race_sk),\n        CONSTRAINT fk_fact_quali_date FOREIGN KEY (date_sk) REFERENCES gold.dim_date(date_sk),\n        CONSTRAINT fk_fact_quali_driver FOREIGN KEY (driver_sk) REFERENCES gold.dim_driver(driver_sk),\n        CONSTRAINT fk_fact_quali_constructor FOREIGN KEY (constructor_sk) REFERENCES gold.dim_constructor(constructor_sk),\n        CONSTRAINT fk_fact_quali_circuit FOREIGN KEY (circuit_sk) REFERENCES gold.dim_circuit(circuit_sk)\n    );\nEND;\n\nIF OBJECT_ID(N'gold.fact_pit_stops', N'U') IS NULL\nBEGIN\n    CREATE TABLE gold.fact_pit_stops (\n        pit_stop_sk BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,\n        race_sk INT NOT NULL,\n        date_sk INT NOT NULL,\n        driver_sk INT NOT NULL,\n        constructor_sk INT NOT NULL,\n        circuit_sk INT NOT NULL,\n        stop_number TINYINT NOT NULL CHECK (stop_number >= 1),\n        lap_number SMALLINT NOT NULL CHECK (lap_number >= 1),\n        duration_ms INT NOT NULL CHECK (duration_ms > 0),\n        duration_sec DECIMAL(8,3) NOT NULL,\n        _loaded_at DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME(),\n        CONSTRAINT uq_fact_pit_stops_grain UNIQUE (race_sk, driver_sk, stop_number),\n        CONSTRAINT fk_fact_pits_race FOREIGN KEY (race_sk) REFERENCES gold.dim_race(race_sk),\n        CONSTRAINT fk_fact_pits_date FOREIGN KEY (date_sk) REFERENCES gold.dim_date(date_sk),\n        CONSTRAINT fk_fact_pits_driver FOREIGN KEY (driver_sk) REFERENCES gold.dim_driver(driver_sk),\n        CONSTRAINT fk_fact_pits_constructor FOREIGN KEY (constructor_sk) REFERENCES gold.dim_constructor(constructor_sk),\n        CONSTRAINT fk_fact_pits_circuit FOREIGN KEY (circuit_sk) REFERENCES gold.dim_circuit(circuit_sk)\n    );\nEND;\n\nIF OBJECT_ID(N'gold.fact_lap_times', N'U') IS NULL\nBEGIN\n    CREATE TABLE gold.fact_lap_times (\n        lap_time_sk BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,\n        race_sk INT NOT NULL,\n        date_sk INT NOT NULL,\n        driver_sk INT NOT NULL,\n        constructor_sk INT NOT NULL,\n        circuit_sk INT NOT NULL,\n        lap_number SMALLINT NOT NULL CHECK (lap_number >= 1),\n        lap_position SMALLINT NOT NULL CHECK (lap_position >= 1),\n        lap_time_ms INT NOT NULL CHECK (lap_time_ms > 0),\n        lap_time_sec DECIMAL(8,3) NOT NULL,\n        _loaded_at DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME(),\n        CONSTRAINT uq_fact_lap_times_grain UNIQUE (race_sk, driver_sk, lap_number),\n        CONSTRAINT fk_fact_laps_race FOREIGN KEY (race_sk) REFERENCES gold.dim_race(race_sk),\n        CONSTRAINT fk_fact_laps_date FOREIGN KEY (date_sk) REFERENCES gold.dim_date(date_sk),\n        CONSTRAINT fk_fact_laps_driver FOREIGN KEY (driver_sk) REFERENCES gold.dim_driver(driver_sk),\n        CONSTRAINT fk_fact_laps_constructor FOREIGN KEY (constructor_sk) REFERENCES gold.dim_constructor(constructor_sk),\n        CONSTRAINT fk_fact_laps_circuit FOREIGN KEY (circuit_sk) REFERENCES gold.dim_circuit(circuit_sk)\n    );\nEND;\n\nIF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'ix_fact_results_date' AND object_id = OBJECT_ID(N'gold.fact_race_results'))\n    CREATE NONCLUSTERED INDEX ix_fact_results_date ON gold.fact_race_results (date_sk) INCLUDE (points,is_win,is_podium,is_dnf);\n\nIF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'ix_fact_results_constructor' AND object_id = OBJECT_ID(N'gold.fact_race_results'))\n    CREATE NONCLUSTERED INDEX ix_fact_results_constructor ON gold.fact_race_results (constructor_sk,date_sk) INCLUDE (points,is_win);\n\nIF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'ix_fact_results_driver' AND object_id = OBJECT_ID(N'gold.fact_race_results'))\n    CREATE NONCLUSTERED INDEX ix_fact_results_driver ON gold.fact_race_results (driver_sk,date_sk) INCLUDE (points,is_win,is_podium,positions_gained);\n\nIF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'ix_fact_results_circuit' AND object_id = OBJECT_ID(N'gold.fact_race_results'))\n    CREATE NONCLUSTERED INDEX ix_fact_results_circuit ON gold.fact_race_results (circuit_sk) INCLUDE (fastest_lap_speed_kph);\n\nIF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'ix_fact_pits_constructor' AND object_id = OBJECT_ID(N'gold.fact_pit_stops'))\n    CREATE NONCLUSTERED INDEX ix_fact_pits_constructor ON gold.fact_pit_stops (constructor_sk,date_sk) INCLUDE (duration_ms,duration_sec);\n\nIF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'ix_fact_quali_driver' AND object_id = OBJECT_ID(N'gold.fact_qualifying'))\n    CREATE NONCLUSTERED INDEX ix_fact_quali_driver ON gold.fact_qualifying (driver_sk,date_sk) INCLUDE (qualifying_position,is_pole_position,best_qualifying_ms);\n\nIF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'ix_fact_quali_constructor' AND object_id = OBJECT_ID(N'gold.fact_qualifying'))\n    CREATE NONCLUSTERED INDEX ix_fact_quali_constructor ON gold.fact_qualifying (constructor_sk,date_sk) INCLUDE (reached_q3,is_pole_position);\n\nIF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'ix_fact_sprint_driver' AND object_id = OBJECT_ID(N'gold.fact_sprint_results'))\n    CREATE NONCLUSTERED INDEX ix_fact_sprint_driver ON gold.fact_sprint_results (driver_sk,date_sk) INCLUDE (points,is_sprint_win);\n\nIF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'ix_fact_laps_race_driver' AND object_id = OBJECT_ID(N'gold.fact_lap_times'))\n    CREATE NONCLUSTERED INDEX ix_fact_laps_race_driver ON gold.fact_lap_times (race_sk,driver_sk) INCLUDE (lap_number,lap_position,lap_time_sec);\n\nIF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'ix_fact_laps_circuit_date' AND object_id = OBJECT_ID(N'gold.fact_lap_times'))\n    CREATE NONCLUSTERED INDEX ix_fact_laps_circuit_date ON gold.fact_lap_times (circuit_sk,date_sk) INCLUDE (lap_time_sec);\nCOMMIT TRANSACTION;"
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
+			},
+			{
+				"name": "vaciar_hechos",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "crear_hechos",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "ls_sql_formula1",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"type": "NonQuery",
+							"text": "SET XACT_ABORT ON;\nBEGIN TRANSACTION;\nIF NOT EXISTS (SELECT 1 FROM gold.dim_date) THROW 50002, 'Faltan datos en gold.dim_date. Cargue las dimensiones primero.', 1;\nIF NOT EXISTS (SELECT 1 FROM gold.dim_race) THROW 50002, 'Faltan datos en gold.dim_race. Cargue las dimensiones primero.', 1;\nIF NOT EXISTS (SELECT 1 FROM gold.dim_driver) THROW 50002, 'Faltan datos en gold.dim_driver. Cargue las dimensiones primero.', 1;\nIF NOT EXISTS (SELECT 1 FROM gold.dim_constructor) THROW 50002, 'Faltan datos en gold.dim_constructor. Cargue las dimensiones primero.', 1;\nIF NOT EXISTS (SELECT 1 FROM gold.dim_circuit) THROW 50002, 'Faltan datos en gold.dim_circuit. Cargue las dimensiones primero.', 1;\nIF NOT EXISTS (SELECT 1 FROM gold.dim_status) THROW 50002, 'Faltan datos en gold.dim_status. Cargue las dimensiones primero.', 1;\n\nTRUNCATE TABLE gold.fact_race_results;\nTRUNCATE TABLE gold.fact_sprint_results;\nTRUNCATE TABLE gold.fact_qualifying;\nTRUNCATE TABLE gold.fact_pit_stops;\nTRUNCATE TABLE gold.fact_lap_times;\nCOMMIT TRANSACTION;"
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
+			},
+			{
+				"name": "race_results",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "vaciar_hechos",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_gold_fact_race_results",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "sprint_results",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "race_results",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_gold_fact_sprint_results",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "qualifying",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "sprint_results",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_gold_fact_qualifying",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "pit_stops",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "qualifying",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_gold_fact_pit_stops",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "lap_times",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "pit_stops",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_gold_fact_lap_times",
+						"type": "DataFlowReference"
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			}
+		],
+		"annotations": []
+	}
+}
