@@ -24,7 +24,17 @@
 					"name": "sink1"
 				}
 			],
-			"transformations": [],
+			"transformations": [
+				{
+					"name": "derivedColumn1"
+				},
+				{
+					"name": "aggregate1"
+				},
+				{
+					"name": "select1"
+				}
+			],
 			"scriptLines": [
 				"source(output(",
 				"          driverId as string,",
@@ -41,7 +51,39 @@
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> source1",
-				"source1 sink(allowSchemaDrift: true,",
+				"source1 derive(driverId = iif(regexMatch(trim({driverId}), '^[+-]?[0-9]+$'), toInteger(trim({driverId})), toInteger(null())),",
+				"          driverRef = iif(isNull({driverRef}) || trim({driverRef}) == '' || upper(trim({driverRef})) == 'NULL' || trim({driverRef}) == '\\\\N', toString(null()), trim({driverRef})),",
+				"          number = iif(regexMatch(trim({number}), '^[+-]?[0-9]+$'), toInteger(trim({number})), toInteger(null())),",
+				"          code = iif(isNull({code}) || trim({code}) == '' || upper(trim({code})) == 'NULL' || trim({code}) == '\\\\N', toString(null()), upper(trim({code}))),",
+				"          forename = iif(isNull({forename}) || trim({forename}) == '' || upper(trim({forename})) == 'NULL' || trim({forename}) == '\\\\N', toString(null()), trim({forename})),",
+				"          surname = iif(isNull({surname}) || trim({surname}) == '' || upper(trim({surname})) == 'NULL' || trim({surname}) == '\\\\N', toString(null()), trim({surname})),",
+				"          dob = iif(isNull({dob}) || trim({dob}) == '' || upper(trim({dob})) == 'NULL' || trim({dob}) == '\\\\N', toDate(null()), case(regexMatch(trim({dob}), '^[0-9]{4}/'), toDate(trim({dob}),'yyyy/MM/dd'), regexMatch(trim({dob}), '^[0-9]{2}/'), toDate(trim({dob}),'dd/MM/yyyy'), regexMatch(trim({dob}), '^[0-9]{2}-[A-Za-z]'), toDate(trim({dob}),'dd-MMM-yyyy'), regexMatch(trim({dob}), '^[0-9]{2}-'), toDate(trim({dob}),'MM-dd-yyyy'), toDate(trim({dob}),'yyyy-MM-dd'))),",
+				"          nationality = case(isNull({nationality}) || trim({nationality}) == '' || upper(trim({nationality})) == 'NULL' || trim({nationality}) == '\\\\N', 'Unknown', upper(trim({nationality})) == 'ARGENTINIAN', 'Argentine', replace(initCap(lower(trim({nationality}))), '-italian', '-Italian')),",
+				"          url = iif(isNull({url}) || trim({url}) == '' || upper(trim({url})) == 'NULL' || trim({url}) == '\\\\N', toString(null()), trim({url}))) ~> derivedColumn1",
+				"derivedColumn1 aggregate(groupBy(driverId,",
+				"          driverRef,",
+				"          number,",
+				"          code,",
+				"          forename,",
+				"          surname,",
+				"          dob,",
+				"          nationality,",
+				"          url),",
+				"     repeticiones = count()) ~> aggregate1",
+				"aggregate1 select(mapColumn(",
+				"          driverId,",
+				"          driverRef,",
+				"          number,",
+				"          code,",
+				"          forename,",
+				"          surname,",
+				"          dob,",
+				"          nationality,",
+				"          url",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> select1",
+				"select1 sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     input(",
 				"          driverId as integer,",
@@ -61,7 +103,18 @@
 				"     format: 'table',",
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true,",
-				"     errorHandlingOption: 'stopOnFirstError') ~> sink1"
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          driverId,",
+				"          driverRef,",
+				"          number,",
+				"          code,",
+				"          forename,",
+				"          surname,",
+				"          dob,",
+				"          nationality,",
+				"          url",
+				"     )) ~> sink1"
 			]
 		}
 	}
