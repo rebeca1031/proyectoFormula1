@@ -24,7 +24,17 @@
 					"name": "sink1"
 				}
 			],
-			"transformations": [],
+			"transformations": [
+				{
+					"name": "derivedColumn1"
+				},
+				{
+					"name": "aggregate1"
+				},
+				{
+					"name": "select1"
+				}
+			],
 			"scriptLines": [
 				"source(output(",
 				"          raceId as string,",
@@ -39,7 +49,33 @@
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> source1",
-				"source1 sink(allowSchemaDrift: true,",
+				"source1 derive(raceId = iif(regexMatch(trim({raceId}), '^[+-]?[0-9]+$'), toInteger(trim({raceId})), toInteger(null())),",
+				"          driverId = iif(regexMatch(trim({driverId}), '^[+-]?[0-9]+$'), toInteger(trim({driverId})), toInteger(null())),",
+				"          stop = iif(regexMatch(trim({stop}), '^[+-]?[0-9]+$'), toInteger(trim({stop})), toInteger(null())),",
+				"          lap = iif(regexMatch(trim({lap}), '^[+-]?[0-9]+$'), toInteger(trim({lap})), toInteger(null())),",
+				"          time = iif(regexMatch(trim({time}), '^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$'), toTimestamp(concat('1970-01-01 ',trim({time})), 'yyyy-MM-dd HH:mm:ss'), toTimestamp(null())),",
+				"          duration = iif(isNull({duration}) || trim({duration}) == '' || upper(trim({duration})) == 'NULL' || trim({duration}) == '\\\\N', toString(null()), trim({duration})),",
+				"          milliseconds = iif(regexMatch(trim({milliseconds}), '^[+-]?[0-9]+$'), toInteger(trim({milliseconds})), toInteger(null()))) ~> derivedColumn1",
+				"derivedColumn1 aggregate(groupBy(raceId,",
+				"          driverId,",
+				"          stop,",
+				"          lap,",
+				"          time,",
+				"          duration,",
+				"          milliseconds),",
+				"     repeticiones = count()) ~> aggregate1",
+				"aggregate1 select(mapColumn(",
+				"          raceId,",
+				"          driverId,",
+				"          stop,",
+				"          lap,",
+				"          time,",
+				"          duration,",
+				"          milliseconds",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> select1",
+				"select1 sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     input(",
 				"          raceId as integer,",
@@ -57,7 +93,16 @@
 				"     format: 'table',",
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true,",
-				"     errorHandlingOption: 'stopOnFirstError') ~> sink1"
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          raceId,",
+				"          driverId,",
+				"          stop,",
+				"          lap,",
+				"          time,",
+				"          duration,",
+				"          milliseconds",
+				"     )) ~> sink1"
 			]
 		}
 	}
