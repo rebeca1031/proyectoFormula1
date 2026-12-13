@@ -24,7 +24,11 @@
 					"name": "sink1"
 				}
 			],
-			"transformations": [],
+			"transformations": [
+				{
+					"name": "derivedColumn1"
+				}
+			],
 			"scriptLines": [
 				"source(output(",
 				"          raceId as string,",
@@ -50,7 +54,25 @@
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> source1",
-				"source1 sink(allowSchemaDrift: true,",
+				"source1 derive(raceId = iif(regexMatch(trim({raceId}), '^[+-]?[0-9]+$'), toInteger(trim({raceId})), toInteger(null())),",
+				"          year = iif(regexMatch(trim({year}), '^[+-]?[0-9]+$'), toInteger(trim({year})), toInteger(null())),",
+				"          round = iif(regexMatch(trim({round}), '^[+-]?[0-9]+$'), toInteger(trim({round})), toInteger(null())),",
+				"          circuitId = iif(regexMatch(trim({circuitId}), '^[+-]?[0-9]+$'), toInteger(trim({circuitId})), toInteger(null())),",
+				"          name = iif(isNull({name}) || trim({name}) == '' || upper(trim({name})) == 'NULL' || trim({name}) == '\\\\N', toString(null()), trim({name})),",
+				"          date = iif(isNull({date}) || trim({date}) == '' || upper(trim({date})) == 'NULL' || trim({date}) == '\\\\N', toDate(null()), case(regexMatch(trim({date}), '^[0-9]{4}/'), toDate(trim({date}),'yyyy/MM/dd'), regexMatch(trim({date}), '^[0-9]{2}/'), toDate(trim({date}),'dd/MM/yyyy'), regexMatch(trim({date}), '^[0-9]{2}-[A-Za-z]'), toDate(trim({date}),'dd-MMM-yyyy'), regexMatch(trim({date}), '^[0-9]{2}-'), toDate(trim({date}),'MM-dd-yyyy'), toDate(trim({date}),'yyyy-MM-dd'))),",
+				"          time = iif(regexMatch(trim({time}), '^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$'), trim({time}), toString(null())),",
+				"          url = iif(isNull({url}) || trim({url}) == '' || upper(trim({url})) == 'NULL' || trim({url}) == '\\\\N', toString(null()), trim({url})),",
+				"          fp1_date = iif(isNull({fp1_date}) || trim({fp1_date}) == '' || upper(trim({fp1_date})) == 'NULL' || trim({fp1_date}) == '\\\\N', toDate(null()), toDate(trim({fp1_date}),'yyyy-MM-dd')),",
+				"          fp1_time = iif(regexMatch(trim({fp1_time}), '^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$'), trim({fp1_time}), toString(null())),",
+				"          fp2_date = iif(isNull({fp2_date}) || trim({fp2_date}) == '' || upper(trim({fp2_date})) == 'NULL' || trim({fp2_date}) == '\\\\N', toDate(null()), toDate(trim({fp2_date}),'yyyy-MM-dd')),",
+				"          fp2_time = iif(regexMatch(trim({fp2_time}), '^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$'), trim({fp2_time}), toString(null())),",
+				"          fp3_date = iif(isNull({fp3_date}) || trim({fp3_date}) == '' || upper(trim({fp3_date})) == 'NULL' || trim({fp3_date}) == '\\\\N', toDate(null()), toDate(trim({fp3_date}),'yyyy-MM-dd')),",
+				"          fp3_time = iif(regexMatch(trim({fp3_time}), '^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$'), trim({fp3_time}), toString(null())),",
+				"          quali_date = iif(isNull({quali_date}) || trim({quali_date}) == '' || upper(trim({quali_date})) == 'NULL' || trim({quali_date}) == '\\\\N', toDate(null()), toDate(trim({quali_date}),'yyyy-MM-dd')),",
+				"          quali_time = iif(regexMatch(trim({quali_time}), '^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$'), trim({quali_time}), toString(null())),",
+				"          sprint_date = iif(isNull({sprint_date}) || trim({sprint_date}) == '' || upper(trim({sprint_date})) == 'NULL' || trim({sprint_date}) == '\\\\N', toDate(null()), toDate(trim({sprint_date}),'yyyy-MM-dd')),",
+				"          sprint_time = iif(regexMatch(trim({sprint_time}), '^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$'), trim({sprint_time}), toString(null()))) ~> derivedColumn1",
+				"derivedColumn1 sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     input(",
 				"          raceId as integer,",
