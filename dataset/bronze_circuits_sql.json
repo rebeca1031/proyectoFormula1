@@ -1,5 +1,5 @@
 {
-	"name": "bronze_cirtuits_sql",
+	"name": "bronze_circuits_sql",
 	"properties": {
 		"linkedServiceName": {
 			"referenceName": "ls_sql_formula1",
