@@ -6,7 +6,7 @@
 			"type": "LinkedServiceReference"
 		},
 		"folder": {
-			"name": "bronze/csv"
+			"name": "bronze/csv/no_usados"
 		},
 		"annotations": [],
 		"type": "DelimitedText",
